@@ -1,21 +1,3 @@
-# =============================================================================
-# Discovering Lemma 4.5 (Explicit Eisenstein Decomposition of F_{m,5} for M=5)
-# =============================================================================
-# Run the cells from top to bottom in one SageMath kernel, or run directly via:
-#     sage find_lemma_4_5.sage
-#
-# Goal:
-#   Using ONLY ingredients available BEFORE Lemma 4.5 in the preprint
-#   (Hurwitz class numbers, F_{m,5} = (H*theta_{m,5} + 1/2*Lambda_{1,m,5})|U_4,
-#   character decomposition M_2(Gamma) = M_2(Gamma_0(100), 1) + M_2(Gamma_0(100), chi_5),
-#   the explicit weight-2 Eisenstein basis E_2, E_2^{psi,phi}|V_t from Section 3.3
-#   / Diamond-Shurman Theorem 4.6.2, the old/new cusp-form basis from Section 3.2,
-#   and Sturm's bound from Theorem 3.3),
-#   DISCOVER the explicit formulas (4.2)-(4.4) of Lemma 4.5 without assuming
-#   beforehand which cusp forms or Eisenstein series vanish.
-# =============================================================================
-
-
 # %% Cell 1 — Parameters, subgroup Gamma_H(100), Sturm bound, and Hurwitz H(D)
 from sage.all import *
 
@@ -126,7 +108,7 @@ for m in MS:
     print(f"F_{{{m},5}} x chi_0 (n=0..11):", F_TWIST[m][:12])
 
 
-# %% Cell 3 — Explicit canonical Eisenstein basis of M_2(Gamma) (Section 3.3)
+# %% Cell 3 — Explicit canonical Eisenstein basis of M_2(Gamma)
 # Work over K = Q(i) so that all Dirichlet characters modulo 5 (1, chi_5, rho, rho_bar)
 # take values in K.
 K = CyclotomicField(4)
@@ -250,7 +232,7 @@ print(f"\nExplicit Eisenstein basis size: {len(EIS_COLS)} (expected {EXPECTED_EI
 assert len(EIS_COLS) == EXPECTED_EIS_DIM
 
 
-# %% Cell 4 — Complete old/new cusp-form basis of S_2(Gamma) (Section 3.2)
+# %% Cell 4 — Complete old/new cusp-form basis of S_2(Gamma) 
 # Constructed via newforms of level dividing 100, V_d-lifts, and field traces.
 CUSP_COLS = []
 CUSP_LABELS = []
@@ -299,7 +281,7 @@ print(f"Complete cusp-form basis size:  {len(CUSP_COLS)} (expected {EXPECTED_CUS
 assert len(CUSP_COLS) == EXPECTED_CUSP_DIM
 
 
-# %% Cell 5 — Solve in M_2(Gamma) via Sturm bound and DISCOVER Lemma 4.5!
+# %% Cell 5 — Solve in M_2(Gamma) via Sturm bound and find out formulas
 ALL_COLS = EIS_COLS + CUSP_COLS
 ALL_LABELS = EIS_LABELS + CUSP_LABELS
 
@@ -324,7 +306,7 @@ for m in MS:
     recon = BASIS_MAT * sol
     assert recon == target_full, f"Mismatch for m={m} beyond Sturm bound!"
 
-    print(f"\n==================== DISCOVERY FOR m = {m} ====================")
+    print(f"Formula for m = {m} ")
     print(f"Exact identity in M_2(Gamma_H(100)) verified through q^{STURM_FULL} "
           f"(and cross-checked through q^{NPREC}).")
 
@@ -359,8 +341,7 @@ for m in MS:
     print(f"  F_{{{m},5}}(n) = " + "\n              + ".join(terms))
 
 
-# %% Cell 6 — Automatically deduce A_m(r) (Corollary 4.7 / Table 3) from Lemma 4.5
-print("\n==================== DEDUCED TABLE OF A_m(r) ====================")
+# %% Cell 6 — Deduce A_m(r) from Lemma 4.5
 print("Using a_n(E_2) = -24*sigma(n) and a_n(E_2^{phi,phi}) = phi(n)*sigma(n):")
 
 char_map = {

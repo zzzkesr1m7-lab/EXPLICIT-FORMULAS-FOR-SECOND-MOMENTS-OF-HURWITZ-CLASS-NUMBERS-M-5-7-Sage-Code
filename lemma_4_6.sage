@@ -1,25 +1,3 @@
-# =============================================================================
-# Verification of Lemma 4.6 (Twists for M = 5) via Sturm's bound through q^10
-# =============================================================================
-#
-# This SageMath script verifies the six twist identities in Lemma 4.6:
-#   Weight 4, trivial character (space S_4(Gamma_0(25), 1)):
-#     (1)  f_{25,2}       = f_{25,1} \otimes \chi_5
-#     (2)  f_{25,3}       = f_{5,1}  \otimes \chi_5
-#   Weight 4, character \chi_5 (space S_4(Gamma_0(25), \chi_5)):
-#     (3a) f_{25,4}       = f_{25,1} \otimes \overline{\rho}
-#     (3b) f_{25,4}^\sigma = f_{25,1} \otimes \rho
-#     (4a) f_{25,5}       = f_{5,1}  \otimes \overline{\rho}
-#     (4b) f_{25,5}^\sigma = f_{5,1}  \otimes \rho
-#
-# By Hijikata-Pizer-Shemanske (Proposition 3.4), both sides of each identity
-# lie in S_4(Gamma_0(25), \phi') with \phi' in {1, \chi_5}.
-# Since [SL_2(Z) : Gamma_0(25)] = 30, the Sturm bound is
-#     B_4(25) = (4 / 12) * 30 = 10,
-# so agreement of q-expansions through q^10 (i.e., up to O(q^11)) implies exact
-# equality of modular forms.
-# =============================================================================
-
 # 1. Compute and verify the Sturm bound for S_4(Gamma_0(25), phi')
 k = 4
 N = 25
@@ -111,5 +89,3 @@ for label, lhs, rhs in checks:
     print(f"{label} : {'PASS' if ok else 'FAIL'}")
     print(f"    q-expansion: {lhs}")
     assert ok, f"Mismatch in {label}: {lhs} != {rhs}"
-
-print("\nAll 6 twist identities in Lemma 4.6 verified through Sturm bound q^10!")

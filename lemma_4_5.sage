@@ -293,7 +293,7 @@ print(f"\nCombined M_2(Gamma) basis: {len(ALL_COLS)} columns (expected {EXPECTED
 assert len(ALL_COLS) == EXPECTED_DIM
 assert SOLVE_MAT.rank() == EXPECTED_DIM
 
-DISCOVERED_LEMMA_4_5 = {}
+DISCOVERED_Formula = {}
 
 for m in MS:
     target_full = vector(K, [K(c) for c in F_TWIST[m]])
@@ -334,7 +334,7 @@ for m in MS:
 
     # Clean out any zero entries
     coprime_formula = {fam: c for fam, c in coprime_formula.items() if c != 0}
-    DISCOVERED_LEMMA_4_5[m] = coprime_formula
+    DISCOVERED_Formula[m] = coprime_formula
 
     terms = [f"({c}) * a_n({fam})" for fam, c in coprime_formula.items()]
     print(f"\nDiscovered Lemma 4.5 formula for gcd(n, 10) = 1:")
@@ -356,7 +356,7 @@ print("----+--------+--------+--------+--------")
 for m in MS:
     vals = []
     for r in [1, 2, 3, 4]:
-        val = sum(c * char_map[fam](r) for fam, c in DISCOVERED_LEMMA_4_5[m].items())
+        val = sum(c * char_map[fam](r) for fam, c in DISCOVERED_Formula[m].items())
         assert val in QQ
         vals.append(QQ(val))
     print(f"  {m} | {str(vals[0]):6s} | {str(vals[1]):6s} | {str(vals[2]):6s} | {str(vals[3]):6s}")

@@ -1,24 +1,28 @@
-# %% Cell 1 — Parameters, subgroup Gamma_H(100), Sturm bound, and Hurwitz H(D)
+# %% Cell 1 — Parameters, Gamma_H(100), Sturm bound B_2(Gamma_H(100)) = 60, and H(D)
 from sage.all import *
 
 M = ZZ(5)
 LEVEL = ZZ(4 * M**2)          # 100
 WEIGHT = ZZ(2)
 MS = [0, 1, 2]                # m = 3, 4 follow from F_{-m,5} = F_{m,5}
-NPREC = ZZ(80)                # cross-check precision beyond Sturm bound
+NPREC = ZZ(120)               # cross-check precision through q^120
 
 # Even-weight modular forms on Gamma = Gamma_0(100) \cap Gamma_1(5) live on Gamma_H(100)
 H_UNITS = [u for u in range(1, LEVEL)
            if gcd(ZZ(u), LEVEL) == 1 and u % M in (1, M - 1)]
 GAMMA_H = GammaH(LEVEL, H_UNITS)
-STURM_FULL = ZZ(WEIGHT * GAMMA_H.index() // 12)   # 2 * 360 / 12 = 60
-STURM_CHAR = ZZ(WEIGHT * Gamma0(LEVEL).index() // 12)  # 2 * 180 / 12 = 30
 
-print("M =", M, "level =", LEVEL, "weight =", WEIGHT)
+STURM_GAMMA_H = ZZ(WEIGHT * GAMMA_H.index() // 12)       # 2 * 360 / 12 = 60
+STURM_GAMMA_0 = ZZ(WEIGHT * Gamma0(LEVEL).index() // 12) # 2 * 180 / 12 = 30
+assert GAMMA_H.index() == 360 and STURM_GAMMA_H == 60
+assert NPREC >= STURM_GAMMA_H
+
+print("M =", M, "| level =", LEVEL, "| weight =", WEIGHT)
 print("[SL_2(Z) : Gamma_H(100)] =", GAMMA_H.index(),
-      "-> weight-2 Sturm bound on M_2(Gamma) =", STURM_FULL)
+      "-> sharp Sturm bound B_2(Gamma_H(100)) =", STURM_GAMMA_H)
 print("[SL_2(Z) : Gamma_0(100)] =", Gamma0(LEVEL).index(),
-      "-> weight-2 Sturm bound per character space =", STURM_CHAR)
+      "-> single-character Sturm bound B_2(100) =", STURM_GAMMA_0)
+print("Cross-checking all coefficients through q^%s\n" % NPREC)
 
 _H_CACHE = {}
 
@@ -67,7 +71,7 @@ def H_m5(m, n):
                 for t in range(-T, T + 1) if (t - m) % M == 0), QQ(0))
 
 def lambda_1_m5(m, N):
-    """lambda_{1,m,5}(N) from Section 3.6, counting +m and -m separately."""
+    """lambda_{1,m,5}(N), counting +m and -m separately and weighting s = 0 by 1/2."""
     m, N = ZZ(m) % M, ZZ(N)
     if N <= 0:
         return QQ(0)
@@ -87,7 +91,7 @@ def lambda_1_m5(m, N):
     return ans
 
 def F_m5_coeff(m, n):
-    """n-th holomorphic coefficient of F_{m,5} (Section 3.6, eq. (3.1))."""
+    """n-th holomorphic coefficient of F_{m,5}: H_{m,5}(n) + (1/2)*lambda_{1,m,5}(4n)."""
     m, n = ZZ(m) % M, ZZ(n)
     if n < 0:
         return QQ(0)
@@ -108,15 +112,11 @@ for m in MS:
     print(f"F_{{{m},5}} x chi_0 (n=0..11):", F_TWIST[m][:12])
 
 
-# %% Cell 3 — Explicit canonical Eisenstein basis of M_2(Gamma)
-# Work over K = Q(i) so that all Dirichlet characters modulo 5 (1, chi_5, rho, rho_bar)
-# take values in K.
+# %% Cell 3 — Explicit canonical Eisenstein basis of M_2(Gamma_H(100)) over Q(i)
 K = CyclotomicField(4)
 i = K.gen()
 assert i**2 == -1
 
-# Enumerate ALL primitive Dirichlet characters whose conductor divides 10
-# (since uw | 100 and (psi*phi) is an even character modulo 5, u, w in {1, 5}).
 G1 = DirichletGroup(1, K)
 G5 = DirichletGroup(5, K)
 
@@ -140,8 +140,8 @@ for name, ch in PRIMITIVE_CHARS:
 def generalized_B2(phi):
     """Generalized Bernoulli number B_{2,phi} for a primitive character phi mod w."""
     w = ZZ(phi.modulus())
-    return sum(K(phi(a)) * K(w) * K(bernoulli_polynomial(QQ(a) / w, 2))
-               for a in range(1, w + 1))
+    return sum((K(phi(a)) * K(w) * K(bernoulli_polynomial(QQ(a) / w, 2))
+                for a in range(1, w + 1)), K(0))
 
 assert generalized_B2(chi5) == K(4) / 5
 
@@ -158,7 +158,7 @@ def E2_t_column(t, nmax):
 
 def E2_psi_phi_Vt_column(psi_name, psi, phi_name, phi, t, nmax):
     """
-    q-expansion of E_2^{psi,phi}|V_t from Section 3.3 (Diamond-Shurman Thm 4.6.2):
+    q-expansion of E_2^{psi,phi}|V_t (Diamond-Shurman, Theorem 4.6.2):
       E_2^{psi,phi}(tau) = (delta_{psi=1}/2) * L(-1, phi) + sum_{n>=1} sigma_1^{psi,phi}(n) q^n,
     where L(-1, phi) = -B_{2,phi} / 2.
     """
@@ -170,16 +170,14 @@ def E2_psi_phi_Vt_column(psi_name, psi, phi_name, phi, t, nmax):
             col.append(K(0))
         else:
             m_idx = n // t
-            s = sum(K(psi(m_idx // d)) * K(phi(d)) * K(d)
-                    for d in divisors(m_idx))
+            s = sum((K(psi(m_idx // d)) * K(phi(d)) * K(d)
+                     for d in divisors(m_idx)), K(0))
             col.append(s)
     return col
 
 EIS_COLS = []
 EIS_LABELS = []
 
-# Systematically generate ALL Eisenstein basis elements of
-# M_2(Gamma_0(100), 1) (+) M_2(Gamma_0(100), chi_5) via Diamond-Shurman Theorem 4.6.2:
 for psi_name, psi in PRIMITIVE_CHARS:
     for phi_name, phi in PRIMITIVE_CHARS:
         u = ZZ(psi.modulus())
@@ -192,10 +190,9 @@ for psi_name, psi in PRIMITIVE_CHARS:
         elif prod_mod5 == chi5:
             char_tag = "chi_5"
         else:
-            continue  # odd character (rho or rho_bar), not in M_2(Gamma)
+            continue  # odd character (rho or rho_bar)
 
         if psi_name == "1" and phi_name == "1":
-            # Trivial pair (1, 1): E_{2,t}(tau) = E_2(tau) - t*E_2(t*tau) for t | 100, t > 1
             for t in divisors(LEVEL):
                 if t == 1:
                     continue
@@ -208,7 +205,6 @@ for psi_name, psi in PRIMITIVE_CHARS:
                     "name": f"E_{{2,{t}}}",
                 })
         else:
-            # Non-trivial primitive pair (psi, phi): E_2^{psi,phi}|V_t for t | (100 / (u*w))
             fam_name = f"E_2^{{{psi_name}, {phi_name}}}"
             for t in divisors(LEVEL // (u * w)):
                 EIS_COLS.append(E2_psi_phi_Vt_column(psi_name, psi, phi_name, phi, t, NPREC))
@@ -220,7 +216,6 @@ for psi_name, psi in PRIMITIVE_CHARS:
                     "name": f"{fam_name}|V_{t}",
                 })
 
-# Verify Eisenstein basis count matches Sage's theoretical dimensions
 G5_Q = DirichletGroup(5, QQ)
 EVEN_CHARS_Q = [c for c in G5_Q if c(-1) == 1]
 MFORM_SPACES = [ModularForms(c.extend(LEVEL), WEIGHT) for c in EVEN_CHARS_Q]
@@ -232,8 +227,7 @@ print(f"\nExplicit Eisenstein basis size: {len(EIS_COLS)} (expected {EXPECTED_EI
 assert len(EIS_COLS) == EXPECTED_EIS_DIM
 
 
-# %% Cell 4 — Complete old/new cusp-form basis of S_2(Gamma) 
-# Constructed via newforms of level dividing 100, V_d-lifts, and field traces.
+# %% Cell 4 — Complete old/new cusp-form basis of S_2(Gamma_H(100))
 CUSP_COLS = []
 CUSP_LABELS = []
 
@@ -281,47 +275,46 @@ print(f"Complete cusp-form basis size:  {len(CUSP_COLS)} (expected {EXPECTED_CUS
 assert len(CUSP_COLS) == EXPECTED_CUSP_DIM
 
 
-# %% Cell 5 — Solve in M_2(Gamma) via Sturm bound and find out formulas
+# %% Cell 5 — Solve via Sturm bound B_2(Gamma_H(100)) = 60 and DISCOVER Lemma 3.6
 ALL_COLS = EIS_COLS + CUSP_COLS
 ALL_LABELS = EIS_LABELS + CUSP_LABELS
 
-BASIS_MAT = matrix(K, ALL_COLS).transpose()                 # (NPREC+1) x 48 over Q(i)
-SOLVE_MAT = BASIS_MAT.matrix_from_rows(list(range(STURM_FULL + 1)))  # 61 x 48
+BASIS_MAT = matrix(K, ALL_COLS).transpose()                        # 121 x 48 over Q(i)
+SOLVE_MAT = BASIS_MAT.matrix_from_rows(list(range(STURM_GAMMA_H + 1)))  # 61 x 48
 
-print(f"\nCombined M_2(Gamma) basis: {len(ALL_COLS)} columns (expected {EXPECTED_DIM}), "
-      f"rank through q^{STURM_FULL} = {SOLVE_MAT.rank()}")
+print(f"\nCombined M_2(Gamma_H(100)) basis: {len(ALL_COLS)} columns (expected {EXPECTED_DIM}), "
+      f"rank through q^{STURM_GAMMA_H} = {SOLVE_MAT.rank()}")
 assert len(ALL_COLS) == EXPECTED_DIM
 assert SOLVE_MAT.rank() == EXPECTED_DIM
 
-DISCOVERED_Formula = {}
+DISCOVERED_LEMMA_3_6 = {}
 
 for m in MS:
     target_full = vector(K, [K(c) for c in F_TWIST[m]])
-    target_sturm = target_full[:STURM_FULL + 1]
+    target_sturm = target_full[:STURM_GAMMA_H + 1]
 
-    # Exact solve over Q(i) using Sturm bound q^60
+    # Solve uniquely over Q(i) using Sturm bound B_2(Gamma_H(100)) = 60
     sol = SOLVE_MAT.solve_right(target_sturm)
 
-    # Cross-check all coefficients through q^80
+    # Verify reconstruction through Sturm bound q^60 AND cross-check through q^120
     recon = BASIS_MAT * sol
-    assert recon == target_full, f"Mismatch for m={m} beyond Sturm bound!"
+    assert recon[:STURM_GAMMA_H + 1] == target_sturm
+    assert recon == target_full, f"Mismatch for m={m} beyond Sturm bound"
 
-    print(f"Formula for m = {m} ")
-    print(f"Exact identity in M_2(Gamma_H(100)) verified through q^{STURM_FULL} "
-          f"(and cross-checked through q^{NPREC}).")
+    print(f"\nFormula For m = {m} ")
+    print(f"Exact identity in M_2(Gamma_H(100)) solved via Sturm bound q^{STURM_GAMMA_H} "
+          f"and cross-checked through q^{NPREC}.")
 
-    # 1. Check whether ANY cusp form contributes
+    # 1. Confirm all cusp-form coordinates vanish
     cusp_nonzero = [(lbl["name"], coeff)
                     for lbl, coeff in zip(ALL_LABELS, sol)
                     if lbl["kind"] == "cusp" and coeff != 0]
     print("Non-zero cusp-form terms:", cusp_nonzero if cusp_nonzero else "NONE (all 0)")
 
     # 2. Extract the exact formula for gcd(n, 10) = 1:
-    #    - Every E_{2,t}(tau) = E_2(tau) - t*E_2(t*tau) with t | 100, t > 1
-    #      satisfies a_n(E_{2,t}) = a_n(E_2) whenever gcd(n, 10) = 1 (since t \nmid n).
-    #    - Every E_2^{psi,phi}|V_t with t > 1 has t | 100 => gcd(t, 10) > 1,
-    #      so a_n(E_2^{psi,phi}|V_t) = 0 whenever gcd(n, 10) = 1.
-    #    - Only t = 1 lifts of E_2^{psi,phi} survive at gcd(n, 10) = 1!
+    #    - Every E_{2,t} (t | 100, t > 1) satisfies a_n(E_{2,t}) = a_n(E_2) for gcd(n, 10) = 1.
+    #    - Every E_2^{psi,phi}|V_t with t > 1 vanishes for gcd(n, 10) = 1.
+    #    - Only t = 1 lifts survive at gcd(n, 10) = 1.
     coprime_formula = {}
     for lbl, coeff in zip(ALL_LABELS, sol):
         if coeff == 0 or lbl["kind"] == "cusp":
@@ -332,22 +325,41 @@ for m in MS:
             fam = lbl["family"]
             coprime_formula[fam] = coprime_formula.get(fam, K(0)) + coeff
 
-    # Clean out any zero entries
     coprime_formula = {fam: c for fam, c in coprime_formula.items() if c != 0}
-    DISCOVERED_Formula[m] = coprime_formula
+    DISCOVERED_LEMMA_3_6[m] = coprime_formula
 
     terms = [f"({c}) * a_n({fam})" for fam, c in coprime_formula.items()]
-    print(f"\nDiscovered Lemma 4.5 formula for gcd(n, 10) = 1:")
+    print(f"\n Formula for gcd(n, 10) = 1:")
     print(f"  F_{{{m},5}}(n) = " + "\n              + ".join(terms))
 
 
-# %% Cell 6 — Deduce A_m(r) from Lemma 4.5
-print("Using a_n(E_2) = -24*sigma(n) and a_n(E_2^{phi,phi}) = phi(n)*sigma(n):")
+# %% Cell 6 — Direct Sturm-bound verification of twisted (3.2)-(3.4) through q^60 & q^120
+# and deduction of A_m(r)
+fam_a_n = {
+    "E_2":                    lambda n: K(-24) * K(sigma(n, 1)),
+    "E_2^{chi_5, chi_5}":     lambda n: K(chi5(n)) * K(sigma(n, 1)),
+    "E_2^{rho, rho}":         lambda n: K(rho(n)) * K(sigma(n, 1)),
+    "E_2^{rho_bar, rho_bar}": lambda n: K(rho_bar(n)) * K(sigma(n, 1)),
+}
 
+print("Direct Sturm-Bound Check")
+for m in MS:
+    for n in range(NPREC + 1):
+        lhs = K(F_TWIST[m][n])
+        if chi0_10(n) == 0:
+            rhs = K(0)
+        else:
+            rhs = sum((c * fam_a_n[fam](n)
+                       for fam, c in DISCOVERED_LEMMA_3_6[m].items()), K(0))
+        assert lhs == rhs, f"Direct check failed at m={m}, n={n}: {lhs} != {rhs}"
+    print(f"m = {m}: (F_{{{m},5}} x chi_0)(n) == (RHS x chi_0)(n) verified for all 0 <= n <= {STURM_GAMMA_H} "
+          f"(and through n <= {NPREC}) : PASS")
+
+print("Table of A_m(r)")
 char_map = {
-    "E_2":               lambda r: K(-24),
-    "E_2^{chi_5, chi_5}": lambda r: K(chi5(r)),
-    "E_2^{rho, rho}":     lambda r: K(rho(r)),
+    "E_2":                    lambda r: K(-24),
+    "E_2^{chi_5, chi_5}":     lambda r: K(chi5(r)),
+    "E_2^{rho, rho}":         lambda r: K(rho(r)),
     "E_2^{rho_bar, rho_bar}": lambda r: K(rho_bar(r)),
 }
 
@@ -356,7 +368,8 @@ print("----+--------+--------+--------+--------")
 for m in MS:
     vals = []
     for r in [1, 2, 3, 4]:
-        val = sum(c * char_map[fam](r) for fam, c in DISCOVERED_Formula[m].items())
+        val = sum((c * char_map[fam](r)
+                   for fam, c in DISCOVERED_LEMMA_3_6[m].items()), K(0))
         assert val in QQ
         vals.append(QQ(val))
     print(f"  {m} | {str(vals[0]):6s} | {str(vals[1]):6s} | {str(vals[2]):6s} | {str(vals[3]):6s}")

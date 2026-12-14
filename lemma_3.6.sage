@@ -287,7 +287,7 @@ print(f"\nCombined M_2(Gamma_H(100)) basis: {len(ALL_COLS)} columns (expected {E
 assert len(ALL_COLS) == EXPECTED_DIM
 assert SOLVE_MAT.rank() == EXPECTED_DIM
 
-DISCOVERED_LEMMA_3_6 = {}
+Discovered Formula = {}
 
 for m in MS:
     target_full = vector(K, [K(c) for c in F_TWIST[m]])
@@ -326,7 +326,7 @@ for m in MS:
             coprime_formula[fam] = coprime_formula.get(fam, K(0)) + coeff
 
     coprime_formula = {fam: c for fam, c in coprime_formula.items() if c != 0}
-    DISCOVERED_LEMMA_3_6[m] = coprime_formula
+    Discovered Formula[m] = coprime_formula
 
     terms = [f"({c}) * a_n({fam})" for fam, c in coprime_formula.items()]
     print(f"\n Formula for gcd(n, 10) = 1:")
@@ -350,7 +350,7 @@ for m in MS:
             rhs = K(0)
         else:
             rhs = sum((c * fam_a_n[fam](n)
-                       for fam, c in DISCOVERED_LEMMA_3_6[m].items()), K(0))
+                       for fam, c in Discovered Formula[m].items()), K(0))
         assert lhs == rhs, f"Direct check failed at m={m}, n={n}: {lhs} != {rhs}"
     print(f"m = {m}: (F_{{{m},5}} x chi_0)(n) == (RHS x chi_0)(n) verified for all 0 <= n <= {STURM_GAMMA_H} "
           f"(and through n <= {NPREC}) : PASS")

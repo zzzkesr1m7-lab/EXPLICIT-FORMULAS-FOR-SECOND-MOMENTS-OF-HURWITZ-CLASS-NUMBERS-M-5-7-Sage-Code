@@ -369,7 +369,7 @@ for m in MS:
     vals = []
     for r in [1, 2, 3, 4]:
         val = sum((c * char_map[fam](r)
-                   for fam, c in DISCOVERED_LEMMA_3_6[m].items()), K(0))
+                   for fam, c in Discovered Formula[m].items()), K(0))
         assert val in QQ
         vals.append(QQ(val))
     print(f"  {m} | {str(vals[0]):6s} | {str(vals[1]):6s} | {str(vals[2]):6s} | {str(vals[3]):6s}")
